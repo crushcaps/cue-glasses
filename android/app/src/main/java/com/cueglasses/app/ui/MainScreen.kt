@@ -1,0 +1,145 @@
+package com.cueglasses.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cueglasses.app.session.TalkPhase
+import com.cueglasses.app.session.TalkUiState
+
+@Composable
+fun MainScreen(
+    state: TalkUiState,
+    onTalk: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val routeLabel = state.route?.label ?: "Cloud Relay"
+    val routeColor = if (state.route?.label == "Home Local") Color(0xFF8BE28B) else Color(0xFF7CDBD5)
+    val busy = state.phase == TalkPhase.LISTENING || state.phase == TalkPhase.THINKING || state.phase == TalkPhase.SPEAKING
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text("Cue Glasses", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = if (state.glassesConnected) {
+                        state.glassesName ?: "Glasses connected"
+                    } else {
+                        "Glasses not linked"
+                    },
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(CircleShape)
+                    .background(routeColor),
+            )
+            Text(routeLabel, fontWeight = FontWeight.Medium)
+            Text("· ${state.statusLine}", color = MaterialTheme.colorScheme.secondary)
+        }
+
+        Button(
+            onClick = onTalk,
+            enabled = !busy,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(168.dp),
+            shape = RoundedCornerShape(28.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Text(
+                text = when (state.phase) {
+                    TalkPhase.LISTENING -> "Listening…"
+                    TalkPhase.THINKING -> "Asking Cue…"
+                    TalkPhase.SPEAKING -> "Speaking…"
+                    else -> "Tap to Talk"
+                },
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        TranscriptCard(title = "You", body = state.transcript.ifBlank { "Your question will appear here." })
+        TranscriptCard(title = "Cue", body = state.reply.ifBlank { "Cue's spoken reply will appear here." })
+
+        Text(
+            text = "DAT ${state.dat.registrationLabel} · ${state.dat.deviceCount} device(s)",
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 13.sp,
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun TranscriptCard(title: String, body: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        Text(body, fontSize = 18.sp, lineHeight = 24.sp)
+    }
+}

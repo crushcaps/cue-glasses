@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cue Glasses</string>
+    <string name="talk_channel_name">Cue Glasses talk</string>
+    <string name="talk_channel_description">Lock-screen Tap to Talk for Cue Glasses</string>
+    <string name="talk_notification_title">Cue Glasses</string>
+    <string name="talk_notification_text">Tap to talk to Cue through your glasses</string>
+    <string name="talk_action">Tap to Talk</string>
+</resources>
