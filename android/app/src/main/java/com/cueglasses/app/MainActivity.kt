@@ -62,16 +62,24 @@ class MainActivity : ComponentActivity() {
                         onEngineSelected = viewModel::loadTtsOptions,
                         onVoiceRemembered = viewModel::rememberVoice,
                         onPreviewVoice = viewModel::previewVoice,
+                        onCheckUpdates = viewModel::checkForUpdates,
+                        onInstallUpdate = { viewModel.installUpdate(this) },
                     )
                 } else {
                     MainScreen(
                         state = state,
                         onTalk = viewModel::tapToTalk,
                         onOpenSettings = viewModel::openSettings,
+                        onInstallUpdate = { viewModel.installUpdate(this) },
                     )
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.onAppVisible(this)
     }
 
     override fun onNewIntent(intent: Intent) {

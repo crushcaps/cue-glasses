@@ -20,4 +20,6 @@ export function setRelayEnv(): void {
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.SUPABASE_IMAGE_TABLE;
   delete process.env.RELAY_IMAGE_TTL_SECONDS;
+  delete process.env.GITHUB_TOKEN;
+  delete process.env.GITHUB_RELEASE_TOKEN;
 }

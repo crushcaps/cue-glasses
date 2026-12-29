@@ -5,6 +5,7 @@ import com.cueglasses.app.audio.TtsVoiceOption
 import com.cueglasses.app.dat.DatStatus
 import com.cueglasses.app.routing.RouteDecision
 import com.cueglasses.app.settings.AppSettings
+import com.cueglasses.app.update.UpdateUiState
 
 enum class TalkPhase {
     IDLE,
@@ -32,4 +33,5 @@ data class TalkUiState(
     val ttsEngines: List<TtsEngineOption> = emptyList(),
     val ttsVoices: List<TtsVoiceOption> = emptyList(),
     val showSettings: Boolean = false,
+    val update: UpdateUiState = UpdateUiState(),
 )

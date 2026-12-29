@@ -8,6 +8,7 @@ import com.cueglasses.app.notify.TalkNotifier
 import com.cueglasses.app.session.SessionTrigger
 import com.cueglasses.app.session.TalkSessionController
 import com.cueglasses.app.settings.SettingsRepository
+import com.cueglasses.app.update.AppUpdateManager
 
 class CueGlassesApp : Application() {
     lateinit var settingsRepository: SettingsRepository
@@ -18,6 +19,8 @@ class CueGlassesApp : Application() {
         private set
     lateinit var voiceHub: VoiceInvocationHub
         private set
+    lateinit var updateManager: AppUpdateManager
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -27,6 +30,7 @@ class CueGlassesApp : Application() {
         voiceHub = VoiceInvocationHub(datClient) {
             sessionController.start(SessionTrigger.VOICE)
         }
+        updateManager = AppUpdateManager(this)
         TalkNotifier.ensureChannel(this)
         startWearables()
     }

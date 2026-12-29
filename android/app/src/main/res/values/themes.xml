@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.CueGlasses" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">#0B0D10</item>
-        <item name="android:navigationBarColor">#0B0D10</item>
-        <item name="android:windowBackground">#0B0D10</item>
-        <item name="android:windowLightStatusBar">false</item>
+    <style name="Theme.CueGlasses" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F5F7F8</item>
+        <item name="android:navigationBarColor">#F5F7F8</item>
+        <item name="android:windowBackground">#F5F7F8</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">#12171C</item>
+        <item name="android:textColorSecondary">#3A4654</item>
+        <item name="android:textColorHint">#3A4654</item>
     </style>
 </resources>

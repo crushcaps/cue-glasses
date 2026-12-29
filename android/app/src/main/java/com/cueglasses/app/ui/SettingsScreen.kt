@@ -19,9 +19,9 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +52,8 @@ fun SettingsScreen(
     onEngineSelected: (String) -> Unit,
     onVoiceRemembered: (String, String) -> Unit,
     onPreviewVoice: (String, String) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onInstallUpdate: () -> Unit,
 ) {
     var cloudUrl by remember(state.settings.cloudRelayUrl) { mutableStateOf(state.settings.cloudRelayUrl) }
     var apiToken by remember(state.settings.apiToken) { mutableStateOf(state.settings.apiToken) }
@@ -62,6 +64,8 @@ fun SettingsScreen(
     var ttsVoice by remember(state.settings.ttsVoice) { mutableStateOf(state.settings.ttsVoice) }
     var engineMenuOpen by remember { mutableStateOf(false) }
     var voiceMenuOpen by remember { mutableStateOf(false) }
+    val helper = MaterialTheme.colorScheme.onSurfaceVariant
+    val busy = state.phase.name != "IDLE" && state.phase.name != "ERROR"
 
     LaunchedEffect(ttsEngine) {
         onEngineSelected(ttsEngine)
@@ -84,41 +88,37 @@ fun SettingsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
             }
-            Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Settings", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
         }
 
-        OutlinedTextField(
+        CueOutlinedTextField(
             value = cloudUrl,
             onValueChange = { cloudUrl = it },
-            label = { Text("Cloud Relay URL") },
-            placeholder = { Text("https://your-relay.vercel.app") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            label = "Cloud Relay URL",
+            placeholder = "https://your-relay.vercel.app",
         )
-        OutlinedTextField(
+        CueOutlinedTextField(
             value = apiToken,
             onValueChange = { apiToken = it },
-            label = { Text("API Token") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            label = "API Token",
             visualTransformation = PasswordVisualTransformation(),
         )
-        OutlinedTextField(
+        CueOutlinedTextField(
             value = homeSsid,
             onValueChange = { homeSsid = it },
-            label = { Text("Home Wi-Fi SSID") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            label = "Home Wi-Fi SSID",
         )
-        OutlinedTextField(
+        CueOutlinedTextField(
             value = localUrl,
             onValueChange = { localUrl = it },
-            label = { Text("Local Mini-PC URL") },
-            placeholder = { Text("http://192.168.1.20:8787") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
+            label = "Local Mini-PC URL",
+            placeholder = "http://192.168.1.20:8787",
         )
 
         Row(
@@ -127,37 +127,35 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Auto-route to Local Server when on Home Wi-Fi", fontWeight = FontWeight.Medium)
+                Text("Auto-route to Local Server when on Home Wi-Fi", fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     "Falls back to Vercel when away or if the local server is unreachable.",
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = helper,
                     fontSize = 13.sp,
                 )
             }
             Switch(checked = autoRoute, onCheckedChange = { autoRoute = it })
         }
 
-        Text("Spoken replies", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text("Spoken replies", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
         Text(
             "Uses the text-to-speech engines already installed on this phone. No paid voice service.",
-            color = MaterialTheme.colorScheme.secondary,
+            color = helper,
             fontSize = 13.sp,
         )
 
         ExposedDropdownMenuBox(expanded = engineMenuOpen, onExpandedChange = { engineMenuOpen = it }) {
-            OutlinedTextField(
+            CueOutlinedTextField(
                 value = engineLabel,
                 onValueChange = {},
+                label = "Speech engine",
                 readOnly = true,
-                label = { Text("Speech engine") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = engineMenuOpen) },
-                modifier = Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .fillMaxWidth(),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             )
             ExposedDropdownMenu(expanded = engineMenuOpen, onDismissRequest = { engineMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Phone default") },
+                    text = { Text("Phone default", color = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
                         ttsEngine = ""
                         ttsVoice = ""
@@ -167,7 +165,7 @@ fun SettingsScreen(
                 )
                 state.ttsEngines.forEach { engine ->
                     DropdownMenuItem(
-                        text = { Text(engine.label) },
+                        text = { Text(engine.label, color = MaterialTheme.colorScheme.onSurface) },
                         onClick = {
                             ttsEngine = engine.name
                             ttsVoice = ""
@@ -180,19 +178,17 @@ fun SettingsScreen(
         }
 
         ExposedDropdownMenuBox(expanded = voiceMenuOpen, onExpandedChange = { voiceMenuOpen = it }) {
-            OutlinedTextField(
+            CueOutlinedTextField(
                 value = voiceLabel,
                 onValueChange = {},
+                label = "Voice",
                 readOnly = true,
-                label = { Text("Voice") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = voiceMenuOpen) },
-                modifier = Modifier
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                    .fillMaxWidth(),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             )
             ExposedDropdownMenu(expanded = voiceMenuOpen, onDismissRequest = { voiceMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Automatic · best offline voice on this phone") },
+                    text = { Text("Automatic · best offline voice on this phone", color = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
                         ttsVoice = ""
                         onVoiceRemembered(ttsEngine, "")
@@ -201,7 +197,7 @@ fun SettingsScreen(
                 )
                 state.ttsVoices.forEach { voice ->
                     DropdownMenuItem(
-                        text = { Text(voice.label) },
+                        text = { Text(voice.label, color = MaterialTheme.colorScheme.onSurface) },
                         onClick = {
                             ttsVoice = voice.name
                             onVoiceRemembered(ttsEngine, voice.name)
@@ -212,10 +208,9 @@ fun SettingsScreen(
             }
         }
 
-        OutlinedButton(
-            onClick = { onPreviewVoice(ttsEngine, ttsVoice) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Preview voice") }
+        OutlinedButton(onClick = { onPreviewVoice(ttsEngine, ttsVoice) }, modifier = Modifier.fillMaxWidth()) {
+            Text("Preview voice")
+        }
 
         Button(
             onClick = {
@@ -247,11 +242,44 @@ fun SettingsScreen(
             Text("Allow glasses camera")
         }
 
+        Text("App updates", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            "Current version ${state.update.currentVersionName} (${state.update.currentVersionCode})",
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        Text(
+            "Checks GitHub releases automatically. Updates install in place and keep settings.",
+            color = helper,
+            fontSize = 13.sp,
+        )
+        OutlinedButton(
+            onClick = onCheckUpdates,
+            enabled = !state.update.checking && !state.update.downloading,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (state.update.checking) "Checking…" else "Check for updates") }
+        if (state.update.available != null) {
+            if (state.update.downloading) {
+                LinearProgressIndicator(
+                    progress = { state.update.progress ?: 0f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Button(
+                onClick = onInstallUpdate,
+                enabled = !busy && !state.update.downloading,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (state.update.downloading) "Downloading…" else "Download and install ${state.update.available.manifest.versionName}") }
+        }
+        if (busy) {
+            Text("Finish talking to Cue before installing an update.", color = helper, fontSize = 13.sp)
+        }
+        state.update.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+
         state.connectionMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         state.audioMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
         Text(
             "DAT: ${state.dat.registrationLabel}. ${state.voiceInvocationStatus}. Allow the glasses camera here before using “look at this”.",
-            color = MaterialTheme.colorScheme.secondary,
+            color = helper,
             fontSize = 13.sp,
         )
     }

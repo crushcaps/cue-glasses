@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +41,15 @@ fun MainScreen(
     state: TalkUiState,
     onTalk: () -> Unit,
     onOpenSettings: () -> Unit,
+    onInstallUpdate: () -> Unit,
 ) {
     val routeLabel = state.route?.label ?: "Cloud Relay"
-    val routeColor = if (state.route?.label == "Home Local") Color(0xFF8BE28B) else Color(0xFF7CDBD5)
+    val routeColor = if (state.route?.label == "Home Local") Color(0xFF1B7A3A) else MaterialTheme.colorScheme.primary
     val busy = state.phase == TalkPhase.LISTENING ||
         state.phase == TalkPhase.CAPTURING ||
         state.phase == TalkPhase.THINKING ||
         state.phase == TalkPhase.SPEAKING
+    val helper = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = Modifier
@@ -62,18 +65,22 @@ fun MainScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text("Cue Glasses", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                Text("Cue Glasses", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
                 Text(
                     text = if (state.glassesConnected) {
                         state.glassesName ?: "Glasses connected"
                     } else {
                         "Glasses not linked"
                     },
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = helper,
                 )
             }
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                Icon(
+                    Icons.Outlined.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                )
             }
         }
 
@@ -91,8 +98,44 @@ fun MainScreen(
                     .clip(CircleShape)
                     .background(routeColor),
             )
-            Text(routeLabel, fontWeight = FontWeight.Medium)
-            Text("· ${state.statusLine}", color = MaterialTheme.colorScheme.secondary)
+            Text(routeLabel, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text("· ${state.statusLine}", color = helper)
+        }
+
+        if (!busy && state.update.available != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Update available: ${state.update.available.manifest.versionName}",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "Installs in place and keeps your settings.",
+                    color = helper,
+                    fontSize = 14.sp,
+                )
+                if (state.update.downloading) {
+                    LinearProgressIndicator(
+                        progress = { state.update.progress ?: 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Button(
+                    onClick = onInstallUpdate,
+                    enabled = !state.update.downloading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (state.update.downloading) "Downloading…" else "Download and install")
+                }
+                state.update.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            }
         }
 
         Button(
@@ -125,12 +168,12 @@ fun MainScreen(
 
         Text(
             text = "DAT ${state.dat.registrationLabel} · ${state.dat.deviceCount} device(s) · ${state.voiceInvocationStatus}",
-            color = MaterialTheme.colorScheme.secondary,
+            color = helper,
             fontSize = 13.sp,
         )
         Text(
             text = "Say “Hey Meta, start Cue Glasses”, or tap to talk. After a reply, speak again or say stop.",
-            color = MaterialTheme.colorScheme.secondary,
+            color = helper,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(12.dp))
@@ -148,6 +191,6 @@ private fun TranscriptCard(title: String, body: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-        Text(body, fontSize = 18.sp, lineHeight = 24.sp)
+        Text(body, fontSize = 18.sp, lineHeight = 24.sp, color = MaterialTheme.colorScheme.onSurface)
     }
 }

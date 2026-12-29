@@ -2,7 +2,7 @@
 
 Personal Android companion + lightweight Vercel relay so Cory can talk to Cue through **Meta Ray-Ban Gen 2** glasses.
 
-This version adds hands-free start, follow-up listening, glasses snapshots for “look at this”, clearer spoken replies, and a free on-phone voice picker. Hybrid **Home Local vs Cloud Relay** routing is unchanged. Phase 2 is the local mini-PC / Home Assistant server speaking the same `/api/ask` + `/api/reply` contract.
+This version adds hands-free start, follow-up listening, glasses snapshots for “look at this”, clearer spoken replies, a free on-phone voice picker, in-app updates, and light/dark text contrast that follows the phone. Hybrid **Home Local vs Cloud Relay** routing is unchanged. Phase 2 is the local mini-PC / Home Assistant server speaking the same `/api/ask` + `/api/reply` contract.
 
 This project is meant to be deployed to **Vercel** and sideloaded as an Android 12+ debug APK.
 
@@ -55,6 +55,7 @@ Camera path:
 ├── README.md
 ├── docs/cue-webhook.md          # Cue routine contract, including image fetch
 ├── docs/supabase-images.sql     # Additive snapshot table for the Supabase store
+├── docs/app-updates.md          # How to publish releases the in-app updater can find
 ├── relay/                       # Next.js App Router API for Vercel
 │   ├── app/api/ask/route.ts
 │   ├── app/api/reply/route.ts
@@ -83,6 +84,8 @@ All mutating/polling routes use bearer tokens except the short-lived image downl
 | `POST` | `/api/reply` | `RELAY_CALLBACK_TOKEN` | Cue callback: `{ requestId, replyText }` |
 | `POST` | `/api/image` | `RELAY_API_TOKEN` | Upload a glasses snapshot; returns `{ imageUrl, expiresAt }` |
 | `GET` | `/api/image/{token}` | none; hard-to-guess token | Cue curls the snapshot until it expires |
+| `GET` | `/api/app-update` | `RELAY_API_TOKEN` | Fallback update manifest if GitHub releases are private |
+| `GET` | `/api/app-update/apk` | `RELAY_API_TOKEN` | Redirect to a short-lived APK download URL |
 
 `POST /api/ask` body:
 
@@ -181,7 +184,7 @@ Sideload:
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The 0.2.0 debug APK is signed with the same debug key as `v0.1.0-debug`, so `adb install -r` upgrades in place and keeps saved settings.
+The 0.3.0 debug APK is signed with the same debug key as `v0.1.0-debug` and `v0.2.0-debug`, so `adb install -r` upgrades in place and keeps saved settings. v0.1.0 and v0.2.0 do not include the updater, so install 0.3.0 once by hand. Later builds can update from inside the app. See [`docs/app-updates.md`](docs/app-updates.md).
 
 On first launch, grant Bluetooth, microphone, location/nearby Wi-Fi, and notifications. Then open Settings and tap **Allow glasses camera** if you want photo questions.
 
@@ -194,6 +197,7 @@ On first launch, grant Bluetooth, microphone, location/nearby Wi-Fi, and notific
 5. Tap **Test Connection**.
 6. Wear the glasses, tap **Test Glasses Audio**. You should hear the check phrase in the glasses on the clearer media speaker path.
 7. Go back and tap **Tap to Talk**. Ask Cue something. After the reply, ask a follow-up or say “stop”.
+8. In Settings, confirm the current version and tap **Check for updates**.
 
 The lock-screen notification has the same **Tap to Talk** action.
 
@@ -231,4 +235,4 @@ cd relay && npm test
 cd android && ./gradlew :app:testDebugUnitTest
 ```
 
-Relay tests cover health, ask auth, webhook forward + HMAC, reply callback auth, polling, validation, image upload/download, and the Upstash adapter.
+Relay tests cover health, ask auth, webhook forward + HMAC, reply callback auth, polling, validation, image upload/download, update lookup, and the Upstash adapter.

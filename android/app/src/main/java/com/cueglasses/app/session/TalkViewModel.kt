@@ -55,6 +55,11 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
+            app.updateManager.state.collect { updateState ->
+                _uiState.update { it.copy(update = updateState) }
+            }
+        }
+        viewModelScope.launch {
             session.state.collect { sessionState ->
                 _uiState.update {
                     it.copy(
@@ -184,6 +189,22 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startFromVoice() {
         session.start(SessionTrigger.VOICE)
+    }
+
+    fun onAppVisible(activity: android.app.Activity) {
+        app.updateManager.onResume(activity)
+    }
+
+    fun checkForUpdates() {
+        app.updateManager.check(manual = true)
+    }
+
+    fun installUpdate(activity: android.app.Activity) {
+        if (session.isActive) {
+            _uiState.update { it.copy(update = it.update.copy(message = "Finish talking to Cue before installing an update")) }
+            return
+        }
+        app.updateManager.startUpdate(activity)
     }
 
     private fun startMonitors() {

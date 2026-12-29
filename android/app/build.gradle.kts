@@ -21,8 +21,8 @@ android {
         applicationId = "com.cueglasses.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-handsfree"
+        versionCode = 3
+        versionName = "0.3.0-updater"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Developer Mode: Meta attestation is skipped when both values are 0.
@@ -33,10 +33,26 @@ android {
             localProperties.getProperty("mwdat_client_token", "0")
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val keystorePropertiesFile = rootDir.resolve("keystore.properties")
+            if (keystorePropertiesFile.exists()) {
+                val keystoreProperties = Properties().apply {
+                    keystorePropertiesFile.inputStream().use { load(it) }
+                }
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
             applicationIdSuffix = ""
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = false
@@ -87,4 +103,5 @@ dependencies {
     implementation(libs.mwdat.core)
     implementation(libs.mwdat.camera)
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20240303")
 }
