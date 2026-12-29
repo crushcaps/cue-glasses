@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -21,8 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -131,17 +130,27 @@ fun SettingsScreen(
                 Text(
                     "Falls back to Vercel when away or if the local server is unreachable.",
                     color = helper,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                 )
             }
-            Switch(checked = autoRoute, onCheckedChange = { autoRoute = it })
+            Switch(
+                checked = autoRoute,
+                onCheckedChange = { autoRoute = it },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
+                ),
+            )
         }
 
         Text("Spoken replies", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
         Text(
             "Uses the text-to-speech engines already installed on this phone. No paid voice service.",
             color = helper,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
 
         ExposedDropdownMenuBox(expanded = engineMenuOpen, onExpandedChange = { engineMenuOpen = it }) {
@@ -153,7 +162,11 @@ fun SettingsScreen(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = engineMenuOpen) },
                 modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             )
-            ExposedDropdownMenu(expanded = engineMenuOpen, onDismissRequest = { engineMenuOpen = false }) {
+            ExposedDropdownMenu(
+                expanded = engineMenuOpen,
+                onDismissRequest = { engineMenuOpen = false },
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
                 DropdownMenuItem(
                     text = { Text("Phone default", color = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
@@ -186,7 +199,11 @@ fun SettingsScreen(
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = voiceMenuOpen) },
                 modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
             )
-            ExposedDropdownMenu(expanded = voiceMenuOpen, onDismissRequest = { voiceMenuOpen = false }) {
+            ExposedDropdownMenu(
+                expanded = voiceMenuOpen,
+                onDismissRequest = { voiceMenuOpen = false },
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
                 DropdownMenuItem(
                     text = { Text("Automatic · best offline voice on this phone", color = MaterialTheme.colorScheme.onSurface) },
                     onClick = {
@@ -208,11 +225,11 @@ fun SettingsScreen(
             }
         }
 
-        OutlinedButton(onClick = { onPreviewVoice(ttsEngine, ttsVoice) }, modifier = Modifier.fillMaxWidth()) {
+        CueOutlinedButton(onClick = { onPreviewVoice(ttsEngine, ttsVoice) }, modifier = Modifier.fillMaxWidth()) {
             Text("Preview voice")
         }
 
-        Button(
+        CueButton(
             onClick = {
                 onSave(
                     AppSettings(
@@ -229,16 +246,16 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Save") }
 
-        OutlinedButton(onClick = onTestConnection, modifier = Modifier.fillMaxWidth()) {
+        CueOutlinedButton(onClick = onTestConnection, modifier = Modifier.fillMaxWidth()) {
             Text("Test Connection")
         }
-        OutlinedButton(onClick = onTestAudio, modifier = Modifier.fillMaxWidth()) {
+        CueOutlinedButton(onClick = onTestAudio, modifier = Modifier.fillMaxWidth()) {
             Text("Test Glasses Audio")
         }
-        OutlinedButton(onClick = onRegisterDat, modifier = Modifier.fillMaxWidth()) {
+        CueOutlinedButton(onClick = onRegisterDat, modifier = Modifier.fillMaxWidth()) {
             Text("Register with Meta AI")
         }
-        OutlinedButton(onClick = onRequestCameraPermission, modifier = Modifier.fillMaxWidth()) {
+        CueOutlinedButton(onClick = onRequestCameraPermission, modifier = Modifier.fillMaxWidth()) {
             Text("Allow glasses camera")
         }
 
@@ -250,9 +267,9 @@ fun SettingsScreen(
         Text(
             "Checks GitHub releases automatically. Updates install in place and keep settings.",
             color = helper,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
-        OutlinedButton(
+        CueOutlinedButton(
             onClick = onCheckUpdates,
             enabled = !state.update.checking && !state.update.downloading,
             modifier = Modifier.fillMaxWidth(),
@@ -262,16 +279,18 @@ fun SettingsScreen(
                 LinearProgressIndicator(
                     progress = { state.update.progress ?: 0f },
                     modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 )
             }
-            Button(
+            CueButton(
                 onClick = onInstallUpdate,
                 enabled = !busy && !state.update.downloading,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (state.update.downloading) "Downloading…" else "Download and install ${state.update.available.manifest.versionName}") }
         }
         if (busy) {
-            Text("Finish talking to Cue before installing an update.", color = helper, fontSize = 13.sp)
+            Text("Finish talking to Cue before installing an update.", color = helper, fontSize = 14.sp)
         }
         state.update.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
 
@@ -280,7 +299,7 @@ fun SettingsScreen(
         Text(
             "DAT: ${state.dat.registrationLabel}. ${state.voiceInvocationStatus}. Allow the glasses camera here before using “look at this”.",
             color = helper,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
     }
 }

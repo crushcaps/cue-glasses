@@ -200,10 +200,6 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun installUpdate(activity: android.app.Activity) {
-        if (session.isActive) {
-            _uiState.update { it.copy(update = it.update.copy(message = "Finish talking to Cue before installing an update")) }
-            return
-        }
         app.updateManager.startUpdate(activity)
     }
 

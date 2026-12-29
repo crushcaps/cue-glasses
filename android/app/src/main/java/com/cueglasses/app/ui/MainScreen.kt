@@ -1,6 +1,7 @@
 package com.cueglasses.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,13 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cueglasses.app.session.TalkPhase
 import com.cueglasses.app.session.TalkUiState
+import com.cueglasses.app.ui.theme.CueDarkHome
+import com.cueglasses.app.ui.theme.CueLightHome
 
 @Composable
 fun MainScreen(
@@ -44,7 +46,8 @@ fun MainScreen(
     onInstallUpdate: () -> Unit,
 ) {
     val routeLabel = state.route?.label ?: "Cloud Relay"
-    val routeColor = if (state.route?.label == "Home Local") Color(0xFF1B7A3A) else MaterialTheme.colorScheme.primary
+    val homeColor = if (isSystemInDarkTheme()) CueDarkHome else CueLightHome
+    val routeColor = if (state.route?.label == "Home Local") homeColor else MaterialTheme.colorScheme.primary
     val busy = state.phase == TalkPhase.LISTENING ||
         state.phase == TalkPhase.CAPTURING ||
         state.phase == TalkPhase.THINKING ||
@@ -125,9 +128,11 @@ fun MainScreen(
                     LinearProgressIndicator(
                         progress = { state.update.progress ?: 0f },
                         modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 }
-                Button(
+                CueButton(
                     onClick = onInstallUpdate,
                     enabled = !state.update.downloading,
                     modifier = Modifier.fillMaxWidth(),
@@ -147,6 +152,8 @@ fun MainScreen(
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         ) {
             Text(
@@ -169,12 +176,12 @@ fun MainScreen(
         Text(
             text = "DAT ${state.dat.registrationLabel} · ${state.dat.deviceCount} device(s) · ${state.voiceInvocationStatus}",
             color = helper,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
         Text(
             text = "Say “Hey Meta, start Cue Glasses”, or tap to talk. After a reply, speak again or say stop.",
             color = helper,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
         )
         Spacer(Modifier.height(12.dp))
     }

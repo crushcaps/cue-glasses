@@ -34,7 +34,9 @@ fun CueOutlinedTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.onSurface,
             unfocusedTextColor = colors.onSurface,
-            disabledTextColor = colors.onSurface,
+            disabledTextColor = colors.onSurfaceVariant,
+            disabledLabelColor = colors.onSurfaceVariant,
+            disabledPlaceholderColor = colors.onSurfaceVariant,
             focusedLabelColor = colors.onSurface,
             unfocusedLabelColor = colors.onSurfaceVariant,
             focusedPlaceholderColor = colors.onSurfaceVariant,

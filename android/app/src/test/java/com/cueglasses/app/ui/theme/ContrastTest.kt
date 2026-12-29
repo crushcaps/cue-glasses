@@ -15,6 +15,9 @@ class ContrastTest {
         assertAa("dark primary", 0xFF7CDBD5, 0xFF0B0D10)
         assertAa("dark button", 0xFF042422, 0xFF7CDBD5)
         assertAa("dark error", 0xFFFFB4AB, 0xFF0B0D10)
+        assertAa("dark home status", 0xFF7DDEA0, 0xFF161B22)
+        assertAa("dark menu text", 0xFFF4F7FA, 0xFF1C232C)
+        assertAa("dark disabled button", 0xFFD5DEE8, 0xFF222933)
     }
 
     @Test
@@ -25,6 +28,9 @@ class ContrastTest {
         assertAa("light primary", 0xFF0C6B66, 0xFFF5F7F8)
         assertAa("light button", 0xFFFFFFFF, 0xFF0C6B66)
         assertAa("light error", 0xFFB3261E, 0xFFF5F7F8)
+        assertAa("light home status", 0xFF1B7A3A, 0xFFFFFFFF)
+        assertAa("light menu text", 0xFF12171C, 0xFFEEF2F4)
+        assertAa("light disabled button", 0xFF3A4654, 0xFFE4EAED)
     }
 
     private fun assertAa(name: String, foreground: Long, background: Long) {
