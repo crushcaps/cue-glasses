@@ -1,0 +1,7 @@
+sdk.dir=/path/to/Android/Sdk
+
+# Developer Mode: leave both values at 0. Do not commit real credentials.
+# After creating a Wearables Developer Center project, copy Application ID and
+# Client Token here, then rebuild. This file is gitignored as local.properties.
+mwdat_application_id=0
+mwdat_client_token=0

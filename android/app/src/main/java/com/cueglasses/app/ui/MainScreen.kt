@@ -43,7 +43,10 @@ fun MainScreen(
 ) {
     val routeLabel = state.route?.label ?: "Cloud Relay"
     val routeColor = if (state.route?.label == "Home Local") Color(0xFF8BE28B) else Color(0xFF7CDBD5)
-    val busy = state.phase == TalkPhase.LISTENING || state.phase == TalkPhase.THINKING || state.phase == TalkPhase.SPEAKING
+    val busy = state.phase == TalkPhase.LISTENING ||
+        state.phase == TalkPhase.CAPTURING ||
+        state.phase == TalkPhase.THINKING ||
+        state.phase == TalkPhase.SPEAKING
 
     Column(
         modifier = Modifier
@@ -94,7 +97,6 @@ fun MainScreen(
 
         Button(
             onClick = onTalk,
-            enabled = !busy,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(168.dp),
@@ -106,12 +108,13 @@ fun MainScreen(
         ) {
             Text(
                 text = when (state.phase) {
-                    TalkPhase.LISTENING -> "Listening…"
-                    TalkPhase.THINKING -> "Asking Cue…"
-                    TalkPhase.SPEAKING -> "Speaking…"
+                    TalkPhase.LISTENING -> "Listening… tap to stop"
+                    TalkPhase.CAPTURING -> "Taking a photo… tap to stop"
+                    TalkPhase.THINKING -> "Asking Cue… tap to stop"
+                    TalkPhase.SPEAKING -> "Speaking… tap to stop"
                     else -> "Tap to Talk"
                 },
-                fontSize = 32.sp,
+                fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
@@ -121,7 +124,12 @@ fun MainScreen(
         TranscriptCard(title = "Cue", body = state.reply.ifBlank { "Cue's spoken reply will appear here." })
 
         Text(
-            text = "DAT ${state.dat.registrationLabel} · ${state.dat.deviceCount} device(s)",
+            text = "DAT ${state.dat.registrationLabel} · ${state.dat.deviceCount} device(s) · ${state.voiceInvocationStatus}",
+            color = MaterialTheme.colorScheme.secondary,
+            fontSize = 13.sp,
+        )
+        Text(
+            text = "Say “Hey Meta, start Cue Glasses”, or tap to talk. After a reply, speak again or say stop.",
             color = MaterialTheme.colorScheme.secondary,
             fontSize = 13.sp,
         )

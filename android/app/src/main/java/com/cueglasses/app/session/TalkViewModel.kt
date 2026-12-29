@@ -6,11 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cueglasses.app.CueGlassesApp
 import com.cueglasses.app.audio.BluetoothGlassesMonitor
-import com.cueglasses.app.audio.GlassesAudioController
+import com.cueglasses.app.audio.TtsCatalog
+import com.cueglasses.app.audio.TtsEngineOption
+import com.cueglasses.app.audio.TtsVoiceOption
 import com.cueglasses.app.relay.RelayClient
 import com.cueglasses.app.routing.RouteSelector
 import com.cueglasses.app.routing.WifiSsidMonitor
-import com.cueglasses.app.service.TalkSessionService
 import com.cueglasses.app.settings.AppSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,7 +26,7 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as CueGlassesApp
     private val settingsRepository = app.settingsRepository
     private val datClient = app.datClient
-    private val audio = GlassesAudioController(application)
+    private val session = app.sessionController
     private val bluetooth = BluetoothGlassesMonitor(application)
     private val wifi = WifiSsidMonitor(application)
     private val relay = RelayClient()
@@ -33,7 +34,6 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(TalkUiState())
     val uiState: StateFlow<TalkUiState> = _uiState.asStateFlow()
 
-    private var talkJob: Job? = null
     private var monitorJob: Job? = null
 
     init {
@@ -48,10 +48,33 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(dat = status) }
             }
         }
+        viewModelScope.launch {
+            app.voiceHub.status.collect { status ->
+                _uiState.update { it.copy(voiceInvocationStatus = status) }
+                session.update { it.copy(voiceInvocationStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            session.state.collect { sessionState ->
+                _uiState.update {
+                    it.copy(
+                        phase = sessionState.phase,
+                        statusLine = sessionState.statusLine,
+                        transcript = sessionState.transcript,
+                        reply = sessionState.reply,
+                        route = sessionState.route ?: it.route,
+                    )
+                }
+            }
+        }
         startMonitors()
     }
 
-    fun openSettings() = _uiState.update { it.copy(showSettings = true) }
+    fun openSettings() {
+        _uiState.update { it.copy(showSettings = true) }
+        loadTtsOptions(_uiState.value.settings.ttsEngine)
+    }
+
     fun closeSettings() = _uiState.update { it.copy(showSettings = false) }
 
     fun saveSettings(settings: AppSettings) {
@@ -62,9 +85,51 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun rememberVoice(engine: String, voice: String) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(ttsEngine = engine, ttsVoice = voice) }
+        }
+    }
+
+    fun loadTtsOptions(engine: String) {
+        viewModelScope.launch {
+            val engines = runCatching { TtsCatalog.engines(getApplication()) }.getOrDefault(emptyList())
+            val voices = runCatching {
+                TtsCatalog.voices(getApplication(), engine.ifBlank { null })
+            }.getOrDefault(emptyList())
+            _uiState.update { it.copy(ttsEngines = engines, ttsVoices = voices) }
+        }
+    }
+
+    fun previewVoice(engine: String, voice: String) {
+        if (session.isActive) {
+            _uiState.update { it.copy(audioMessage = "Stop the current talk session before previewing a voice") }
+            return
+        }
+        viewModelScope.launch {
+            val draft = settingsRepository.current().copy(ttsEngine = engine, ttsVoice = voice)
+            rememberVoice(engine, voice)
+            val message = session.previewVoice(draft)
+            _uiState.update { it.copy(audioMessage = message) }
+        }
+    }
+
     fun registerDat(activity: Activity) {
         datClient.initialize()
         datClient.startRegistration(activity)
+        app.voiceHub.start()
+    }
+
+    fun onCameraPermissionResult(granted: Boolean, error: String?) {
+        _uiState.update {
+            it.copy(
+                connectionMessage = if (granted) {
+                    "Glasses camera permission granted"
+                } else {
+                    error ?: "Glasses camera permission was not granted"
+                },
+            )
+        }
     }
 
     fun testConnection() {
@@ -95,82 +160,30 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun testGlassesAudio() {
+        if (session.isActive) {
+            _uiState.update { it.copy(audioMessage = "Stop the current talk session before testing audio") }
+            return
+        }
         viewModelScope.launch {
-            try {
-                TalkSessionService.start(getApplication(), "Testing glasses audio")
-                val sco = audio.startSco()
-                audio.speak("Cue glasses audio check. If you can hear this, the glasses speaker path is working.")
-                _uiState.update {
-                    it.copy(
-                        audioMessage = if (sco) {
-                            "Played the test phrase through the Bluetooth SCO / glasses route."
-                        } else {
-                            "Played the test phrase, but Bluetooth SCO did not start. Pair the glasses and retry."
-                        },
-                    )
-                }
-            } catch (error: Exception) {
-                _uiState.update { it.copy(audioMessage = error.message ?: "Audio test failed") }
-            } finally {
-                audio.stopSco()
-                TalkSessionService.stop(getApplication())
-            }
+            val (_, message) = session.testGlassesAudio()
+            _uiState.update { it.copy(audioMessage = message) }
         }
     }
 
     fun tapToTalk() {
-        if (talkJob?.isActive == true) return
-        talkJob = viewModelScope.launch {
-            val settings = settingsRepository.current()
-            try {
-                TalkSessionService.start(getApplication(), "Listening")
-                _uiState.update {
-                    it.copy(
-                        phase = TalkPhase.LISTENING,
-                        statusLine = "Listening",
-                        transcript = "",
-                        reply = "",
-                    )
-                }
-                audio.startSco()
-                val transcript = audio.listenOnce { partial ->
-                    _uiState.update { state -> state.copy(transcript = partial) }
-                }
-                _uiState.update {
-                    it.copy(phase = TalkPhase.THINKING, statusLine = "Asking Cue", transcript = transcript)
-                }
-                TalkSessionService.start(getApplication(), "Asking Cue")
-
-                val decision = resolveRoute(settings, probeLocal = true)
-                _uiState.update { it.copy(route = decision) }
-                if (decision.baseUrl.isBlank() || settings.apiToken.isBlank()) {
-                    throw IllegalStateException("Set the relay URL and API token in Settings")
-                }
-
-                val result = relay.askAndWait(
-                    baseUrl = decision.baseUrl,
-                    apiToken = settings.apiToken,
-                    text = transcript,
-                    source = "rayban-gen2",
-                )
-                _uiState.update {
-                    it.copy(phase = TalkPhase.SPEAKING, statusLine = "Speaking", reply = result.replyText)
-                }
-                TalkSessionService.start(getApplication(), "Speaking")
-                audio.speak(result.replyText)
-                _uiState.update { it.copy(phase = TalkPhase.IDLE, statusLine = "Ready") }
-            } catch (error: Exception) {
-                _uiState.update {
-                    it.copy(
-                        phase = TalkPhase.ERROR,
-                        statusLine = error.message ?: "Something went wrong",
-                    )
-                }
-            } finally {
-                audio.stopSco()
-                TalkSessionService.stop(getApplication())
-            }
+        if (session.isActive) {
+            session.stop()
+        } else {
+            session.start(SessionTrigger.TAP)
         }
+    }
+
+    fun startFromNotification() {
+        session.start(SessionTrigger.NOTIFICATION)
+    }
+
+    fun startFromVoice() {
+        session.start(SessionTrigger.VOICE)
     }
 
     private fun startMonitors() {
@@ -218,9 +231,12 @@ class TalkViewModel(application: Application) : AndroidViewModel(application) {
         )
 
     override fun onCleared() {
-        talkJob?.cancel()
         monitorJob?.cancel()
-        audio.shutdown()
         super.onCleared()
     }
 }
+
+data class TtsPickerState(
+    val engines: List<TtsEngineOption> = emptyList(),
+    val voices: List<TtsVoiceOption> = emptyList(),
+)

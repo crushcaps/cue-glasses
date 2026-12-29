@@ -19,6 +19,8 @@ class SettingsRepository(private val context: Context) {
             homeWifiSsid = prefs[HOME_SSID].orEmpty(),
             localMiniPcUrl = prefs[LOCAL_URL].orEmpty(),
             autoRouteLocal = prefs[AUTO_ROUTE] ?: true,
+            ttsEngine = prefs[TTS_ENGINE].orEmpty(),
+            ttsVoice = prefs[TTS_VOICE].orEmpty(),
         )
     }
 
@@ -32,6 +34,8 @@ class SettingsRepository(private val context: Context) {
             prefs[HOME_SSID] = next.homeWifiSsid.trim().trim('"')
             prefs[LOCAL_URL] = next.localMiniPcUrl.trim().trimEnd('/')
             prefs[AUTO_ROUTE] = next.autoRouteLocal
+            prefs[TTS_ENGINE] = next.ttsEngine.trim()
+            prefs[TTS_VOICE] = next.ttsVoice.trim()
         }
     }
 
@@ -41,5 +45,7 @@ class SettingsRepository(private val context: Context) {
         private val HOME_SSID = stringPreferencesKey("home_wifi_ssid")
         private val LOCAL_URL = stringPreferencesKey("local_mini_pc_url")
         private val AUTO_ROUTE = booleanPreferencesKey("auto_route_local")
+        private val TTS_ENGINE = stringPreferencesKey("tts_engine")
+        private val TTS_VOICE = stringPreferencesKey("tts_voice")
     }
 }

@@ -3,7 +3,10 @@ package com.cueglasses.app
 import android.app.Application
 import android.util.Log
 import com.cueglasses.app.dat.MetaDatGlassesClient
+import com.cueglasses.app.dat.VoiceInvocationHub
 import com.cueglasses.app.notify.TalkNotifier
+import com.cueglasses.app.session.SessionTrigger
+import com.cueglasses.app.session.TalkSessionController
 import com.cueglasses.app.settings.SettingsRepository
 
 class CueGlassesApp : Application() {
@@ -11,15 +14,28 @@ class CueGlassesApp : Application() {
         private set
     lateinit var datClient: MetaDatGlassesClient
         private set
+    lateinit var sessionController: TalkSessionController
+        private set
+    lateinit var voiceHub: VoiceInvocationHub
+        private set
 
     override fun onCreate() {
         super.onCreate()
         settingsRepository = SettingsRepository(this)
         datClient = MetaDatGlassesClient(this)
+        sessionController = TalkSessionController(this)
+        voiceHub = VoiceInvocationHub(datClient) {
+            sessionController.start(SessionTrigger.VOICE)
+        }
         TalkNotifier.ensureChannel(this)
+        startWearables()
+    }
+
+    fun startWearables() {
         datClient.initialize().onFailure { error ->
             Log.w(TAG, "DAT init deferred until Bluetooth permission: ${error.message}")
         }
+        voiceHub.start()
     }
 
     companion object {

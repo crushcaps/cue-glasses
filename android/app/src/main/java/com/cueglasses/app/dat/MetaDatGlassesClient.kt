@@ -105,7 +105,8 @@ class MetaDatGlassesClient(context: Context) : GlassesCamera {
         Wearables.startRegistration(activity)
     }
 
-    suspend fun isCameraPermissionGranted(): Boolean {
+    override suspend fun isCameraPermissionGranted(): Boolean {
+        if (!isReady) initialize()
         val result = Wearables.checkPermissionStatus(Permission.CAMERA)
         return result.fold(
             onSuccess = { status -> status == PermissionStatus.Granted },
@@ -115,13 +116,25 @@ class MetaDatGlassesClient(context: Context) : GlassesCamera {
 
     override suspend fun captureJpeg(): ByteArray {
         if (!isReady) initialize().getOrThrow()
+        if (!isCameraPermissionGranted()) {
+            throw IllegalStateException("Glasses camera permission is not granted")
+        }
+        return try {
+            captureOnce()
+        } catch (first: Exception) {
+            Log.w(TAG, "Photo capture failed, retrying once", first)
+            captureOnce()
+        }
+    }
+
+    private suspend fun captureOnce(): ByteArray {
         val session = Wearables.createSession(AutoDeviceSelector()).fold(
             onSuccess = { it },
             onFailure = { error, _ -> throw IllegalStateException(error.description) },
         )
         try {
             session.start()
-            withTimeoutOrNull(15_000) {
+            withTimeoutOrNull(12_000) {
                 session.state.first { it == DeviceSessionState.STARTED }
             } ?: throw IllegalStateException("Glasses session did not start")
 
@@ -155,7 +168,7 @@ class MetaDatGlassesClient(context: Context) : GlassesCamera {
             try {
                 subscribed.await()
                 var sawStarting = false
-                val started = withTimeoutOrNull(12_000) {
+                val started = withTimeoutOrNull(10_000) {
                     photo.state.first { state ->
                         when (state) {
                             PhotoState.STARTING -> {
@@ -173,7 +186,7 @@ class MetaDatGlassesClient(context: Context) : GlassesCamera {
                     throw IllegalStateException("Glasses photo capture failed to start")
                 }
                 photo.capturePhoto(PhotoResolution.MEDIUM, PhotoQuality.MEDIUM)
-                return withTimeoutOrNull(30_000) { image.await() }
+                return withTimeoutOrNull(20_000) { image.await() }
                     ?: throw IllegalStateException("Timed out waiting for glasses photo")
             } finally {
                 errorsJob.cancel()

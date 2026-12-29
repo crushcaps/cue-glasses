@@ -3,6 +3,7 @@ import { GET as healthGet } from "../app/api/health/route";
 import { POST as askPost } from "../app/api/ask/route";
 import { GET as replyGet, POST as replyPost } from "../app/api/reply/route";
 import { resetStoreCache, resetStoreForTests } from "../lib/store";
+import { resetImageStoreCache, resetImageStoreForTests } from "../lib/images";
 import { jsonRequest, setRelayEnv } from "./helpers";
 
 const ASK_URL = "https://relay.test/api/ask";
@@ -14,6 +15,8 @@ describe("relay routes", () => {
     setRelayEnv();
     resetStoreCache();
     resetStoreForTests();
+    resetImageStoreCache();
+    resetImageStoreForTests();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })),
@@ -23,6 +26,7 @@ describe("relay routes", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     resetStoreCache();
+    resetImageStoreCache();
   });
 
   it("GET /api/health reports service status without requiring a token", async () => {
@@ -83,6 +87,28 @@ describe("relay routes", () => {
       requestId: "req_12345678",
       text: "What's the weather?",
       source: "glasses",
+    });
+  });
+
+  it("POST /api/ask still forwards an optional imageUrl", async () => {
+    const response = await askPost(
+      jsonRequest(ASK_URL, {
+        method: "POST",
+        token: "api-token-test",
+        body: JSON.stringify({
+          requestId: "req_image0001",
+          text: "What is this?",
+          source: "rayban-gen2",
+          imageUrl: "https://relay.test/api/image/abcdefghijklmnopqrstuvwxyz0123456789ABCDE",
+        }),
+      }),
+    );
+    expect(response.status).toBe(202);
+    const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      requestId: "req_image0001",
+      imageUrl: "https://relay.test/api/image/abcdefghijklmnopqrstuvwxyz0123456789ABCDE",
     });
   });
 

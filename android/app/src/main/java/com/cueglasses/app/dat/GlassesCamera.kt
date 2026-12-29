@@ -7,6 +7,7 @@ package com.cueglasses.app.dat
 interface GlassesCamera {
     val isReady: Boolean
     suspend fun captureJpeg(): ByteArray
+    suspend fun isCameraPermissionGranted(): Boolean
 }
 
 data class DatStatus(

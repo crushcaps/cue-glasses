@@ -153,6 +153,22 @@ export function resetStoreForTests(): void {
   cachedStore = memoryStore;
 }
 
+export function getStoreKind(): StoreKind {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (upstashUrl && upstashToken) return "upstash";
+
+  const kvUrl = process.env.KV_REST_API_URL?.trim();
+  const kvToken = process.env.KV_REST_API_TOKEN?.trim();
+  if (kvUrl && kvToken) return "vercel-kv";
+
+  const supabaseUrl = process.env.SUPABASE_URL?.trim();
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (supabaseUrl && supabaseKey) return "supabase";
+
+  return "memory";
+}
+
 export function getStore(): RelayStore {
   if (cachedStore) return cachedStore;
 

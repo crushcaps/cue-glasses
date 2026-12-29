@@ -25,7 +25,7 @@ data class AskResult(
 
 class RelayClient(
     private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
+        .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .build(),
@@ -56,6 +56,25 @@ class RelayClient(
         }
     }
 
+    suspend fun uploadImage(baseUrl: String, apiToken: String, image: ByteArray): String = withContext(Dispatchers.IO) {
+        val contentType = detectImageContentType(image)
+        val request = Request.Builder()
+            .url(join(baseUrl, "/api/image"))
+            .header("Authorization", "Bearer $apiToken")
+            .header("Content-Type", contentType)
+            .post(image.toRequestBody(contentType.toMediaType()))
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (response.code !in 200..299) {
+                throw RelayException(parseError(body, "Photo upload failed with HTTP ${response.code}"))
+            }
+            val imageUrl = JSONObject(body.ifBlank { "{}" }).optString("imageUrl").trim()
+            if (imageUrl.isBlank()) throw RelayException("Relay did not return an image URL")
+            imageUrl
+        }
+    }
+
     suspend fun askAndWait(
         baseUrl: String,
         apiToken: String,
@@ -63,7 +82,7 @@ class RelayClient(
         source: String,
         imageUrl: String? = null,
         timeoutMs: Long = 60_000L,
-        pollMs: Long = 750L,
+        pollMs: Long = 250L,
     ): AskResult = withContext(Dispatchers.IO) {
         val requestId = "req_" + UUID.randomUUID().toString().replace("-", "").take(20)
         val payload = JSONObject()
@@ -126,6 +145,29 @@ class RelayClient(
 
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()
+
+        fun detectImageContentType(bytes: ByteArray): String {
+            if (bytes.size >= 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() && bytes[2] == 0xFF.toByte()) {
+                return "image/jpeg"
+            }
+            if (bytes.size >= 8 &&
+                bytes[0] == 0x89.toByte() &&
+                bytes[1] == 0x50.toByte() &&
+                bytes[2] == 0x4E.toByte() &&
+                bytes[3] == 0x47.toByte()
+            ) {
+                return "image/png"
+            }
+            if (bytes.size >= 12 &&
+                bytes[4] == 'f'.code.toByte() &&
+                bytes[5] == 't'.code.toByte() &&
+                bytes[6] == 'y'.code.toByte() &&
+                bytes[7] == 'p'.code.toByte()
+            ) {
+                return "image/heic"
+            }
+            return "image/jpeg"
+        }
     }
 }
 

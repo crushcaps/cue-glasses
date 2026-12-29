@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getStore, resetStoreCache, resetStoreForTests } from "../lib/store";
+import { resetImageStoreCache, resetImageStoreForTests } from "../lib/images";
 
 describe("store adapters", () => {
   beforeEach(() => {
     resetStoreCache();
     resetStoreForTests();
+    resetImageStoreCache();
+    resetImageStoreForTests();
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     delete process.env.KV_REST_API_URL;

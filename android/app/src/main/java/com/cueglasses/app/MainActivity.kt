@@ -18,6 +18,9 @@ import com.cueglasses.app.session.TalkViewModel
 import com.cueglasses.app.ui.MainScreen
 import com.cueglasses.app.ui.SettingsScreen
 import com.cueglasses.app.ui.theme.CueGlassesTheme
+import com.meta.wearable.dat.core.Wearables
+import com.meta.wearable.dat.core.types.Permission
+import com.meta.wearable.dat.core.types.PermissionStatus
 
 class MainActivity : ComponentActivity() {
     private val viewModel: TalkViewModel by viewModels()
@@ -26,8 +29,15 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
-        app.datClient.initialize()
+        app.startWearables()
         TalkNotifier.showIdle(this)
+    }
+
+    private val cameraPermissionLauncher = registerForActivityResult(
+        Wearables.RequestPermissionContract(),
+    ) { result ->
+        val granted = result.getOrNull() == PermissionStatus.Granted
+        viewModel.onCameraPermissionResult(granted, result.errorOrNull()?.description)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +58,10 @@ class MainActivity : ComponentActivity() {
                         onTestConnection = viewModel::testConnection,
                         onTestAudio = viewModel::testGlassesAudio,
                         onRegisterDat = { viewModel.registerDat(this) },
+                        onRequestCameraPermission = { cameraPermissionLauncher.launch(Permission.CAMERA) },
+                        onEngineSelected = viewModel::loadTtsOptions,
+                        onVoiceRemembered = viewModel::rememberVoice,
+                        onPreviewVoice = viewModel::previewVoice,
                     )
                 } else {
                     MainScreen(
@@ -69,7 +83,12 @@ class MainActivity : ComponentActivity() {
 
     private fun maybeStartTalk(intent: Intent?) {
         if (intent?.action == TalkNotifier.ACTION_TALK) {
-            viewModel.tapToTalk()
+            viewModel.startFromNotification()
+            return
+        }
+        if (app.voiceHub.handleLaunchIntent(intent)) {
+            app.voiceHub.start()
+            viewModel.startFromVoice()
         }
     }
 
@@ -86,7 +105,7 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
         }
         if (needed.isEmpty()) {
-            app.datClient.initialize()
+            app.startWearables()
             TalkNotifier.showIdle(this)
         } else {
             permissionLauncher.launch(needed.toTypedArray())

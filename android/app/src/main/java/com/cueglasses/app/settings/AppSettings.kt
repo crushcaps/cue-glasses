@@ -6,6 +6,8 @@ data class AppSettings(
     val homeWifiSsid: String = "",
     val localMiniPcUrl: String = "",
     val autoRouteLocal: Boolean = true,
+    val ttsEngine: String = "",
+    val ttsVoice: String = "",
 ) {
     val hasCloudConfig: Boolean
         get() = cloudRelayUrl.isNotBlank() && apiToken.isNotBlank()
